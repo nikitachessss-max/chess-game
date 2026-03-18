@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Главная — Шахматы{% endblock %}
+
+{% block content %}
+<div class="home-card">
+    <h1>Играть в шахматы</h1>
+
+    <form method="post" action="/game/create" id="create-form">
+        <!-- Mode selector -->
+        <div class="form-group">
+            <label>Режим игры</label>
+            <div class="mode-options">
+                <label class="mode-option">
+                    <input type="radio" name="mode" value="friend" checked
+                           onchange="toggleMode()">
+                    <span>С другом</span>
+                </label>
+                <label class="mode-option">
+                    <input type="radio" name="mode" value="ai"
+                           onchange="toggleMode()">
+                    <span>С компьютером</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- AI difficulty (hidden by default) -->
+        <div class="form-group" id="difficulty-group" style="display:none;">
+            <label>Сложность</label>
+            <div class="difficulty-options">
+                <label class="diff-option">
+                    <input type="radio" name="ai_difficulty" value="1">
+                    <span>
+                        <strong>Новичок</strong>
+                        <small>Почти случайные ходы</small>
+                    </span>
+                </label>
+                <label class="diff-option">
+                    <input type="radio" name="ai_difficulty" value="2" checked>
+                    <span>
+                        <strong>Любитель</strong>
+                        <small>Думает на 2 хода вперёд</small>
+                    </span>
+                </label>
+                <label class="diff-option">
+                    <input type="radio" name="ai_difficulty" value="3">
+                    <span>
+                        <strong>Сильный</strong>
+                        <small>Думает на 3 хода вперёд</small>
+                    </span>
+                </label>
+                <label class="diff-option">
+                    <input type="radio" name="ai_difficulty" value="4">
+                    <span>
+                        <strong>Эксперт</strong>
+                        <small>Думает на 4 хода вперёд</small>
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Time control -->
+        <div class="form-group">
+            <label>Время на партию</label>
+            <div class="time-options">
+                <label class="time-option">
+                    <input type="radio" name="time_control" value="180">
+                    <span>3 мин</span>
+                </label>
+                <label class="time-option">
+                    <input type="radio" name="time_control" value="300">
+                    <span>5 мин</span>
+                </label>
+                <label class="time-option">
+                    <input type="radio" name="time_control" value="600" checked>
+                    <span>10 мин</span>
+                </label>
+                <label class="time-option">
+                    <input type="radio" name="time_control" value="900">
+                    <span>15 мин</span>
+                </label>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+            Создать игру
+        </button>
+
+        <p class="form-hint" id="mode-hint">
+            После создания вы получите ссылку для друга
+        </p>
+    </form>
+</div>
+
+<script>
+function toggleMode() {
+    const isAI = document.querySelector('input[name="mode"]:checked').value === 'ai';
+    document.getElementById('difficulty-group').style.display = isAI ? 'block' : 'none';
+    document.getElementById('submit-btn').textContent = isAI ? 'Играть' : 'Создать игру';
+    document.getElementById('mode-hint').textContent = isAI
+        ? 'Игра начнётся сразу, вы играете белыми'
+        : 'После создания вы получите ссылку для друга';
+}
+</script>
+{% endblock %}

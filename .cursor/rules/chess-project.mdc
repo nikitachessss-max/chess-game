@@ -1,0 +1,72 @@
+---
+description: Full context about the chess web app project — architecture, stack, current state, and known issues
+alwaysApply: true
+---
+
+# Chess Web App — Project Context
+
+## Who is the user
+- Complete beginner in programming, learning Python through this project
+- Explain every concept in simple Russian
+- When making changes, briefly explain what the code does and why
+
+## Tech Stack
+- **Backend**: FastAPI (async) + Uvicorn
+- **Database**: SQLite via aiosqlite + SQLAlchemy (async ORM)
+- **Chess rules**: python-chess library (validates moves, detects checkmate/stalemate/draw)
+- **Chess AI**: Custom minimax with alpha-beta pruning (`chess_engine.py`)
+- **Auth**: bcrypt for password hashing, in-memory session dict with HTTP-only cookies
+- **Templates**: Jinja2 (server-side rendered HTML)
+- **Frontend**: Vanilla HTML/CSS/JS (no frameworks), dark theme
+- **Real-time**: WebSocket (built into FastAPI) for board sync, timers, chat
+- **Virtual env**: `venv/` folder, activate with `.\venv\Scripts\activate`
+
+## Project Structure
+```
+chess game/
+├── main.py              # FastAPI app entry point, home route, includes routers
+├── database.py          # SQLite engine, async session, Base class, init_db()
+├── models.py            # SQLAlchemy models: User, Game
+├── auth.py              # Login/register/logout routes, session management
+├── game.py              # Game creation, game page, WebSocket endpoint
+├── game_manager.py      # GameState dataclass, GameManager (moves, timers, broadcast)
+├── chess_engine.py      # AI engine: minimax + alpha-beta, 4 difficulty levels
+├── requirements.txt     # Dependencies (no passlib — removed due to bcrypt 5.0 conflict)
+├── static/css/style.css # Dark theme styles
+├── static/js/game.js    # Board rendering, WebSocket client, timer, chat
+├── templates/           # Jinja2: base.html, login, register, index, game, error
+└── .gitignore           # Ignores venv/, __pycache__/, *.db, .env
+```
+
+## Architecture Flow
+1. User visits `/` → `main.py` checks auth → redirect to `/login` or show `index.html`
+2. User creates game → `game.py` POST `/game/create` → creates GameState in memory + DB record
+3. Game page loads → `game.html` renders board → JS opens WebSocket to `/ws/{invite_code}`
+4. Moves flow: JS click → `{type:"move", from, to}` → server validates via python-chess → broadcasts result
+5. AI games: after human move, server calls `chess_engine.get_ai_move()` in executor → broadcasts AI move
+6. Timer: server-side `_timer_loop` asyncio task per game, client counts down locally, syncs on each move
+
+## Game Modes
+- **vs Friend**: Creator gets invite link, friend opens it, game starts when both connected
+- **vs Computer**: Game starts immediately, 4 difficulty levels (depth 1-4 minimax)
+
+## Known Issues / TODO
+- Sessions stored in memory (`auth.py` line 15) — lost on server restart
+- Games stored in memory (`game_manager.py`) — lost on server restart
+- AI game had a bug: browser cached old index.html without mode selector; fix: Ctrl+F5
+- No automated tests
+- No Pydantic schemas for request validation
+- No Docker / .env configuration
+- Promotion always auto-queens (no choice UI)
+
+## Key Patterns
+- `GameState.to_dict()` serializes state for WebSocket messages
+- `manager.broadcast()` sends to all connected players in a game
+- `manager.make_move()` returns dict with type "move_made", "game_over", or "error"
+- AI runs in `run_in_executor` to avoid blocking the async event loop
+- Timer uses `asyncio.create_task` per game, cancels/restarts on each move
+
+## Commands
+- Start server: `.\venv\Scripts\activate; python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000`
+- Install deps: `.\venv\Scripts\activate; pip install -r requirements.txt`
+- Clean restart: delete `chess.db`, restart server

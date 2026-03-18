@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Игра — Шахматы{% endblock %}
+
+{% block head %}
+<style>
+    .container { max-width: 1100px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-layout">
+    <!-- Left: Board -->
+    <div class="board-section">
+        <div class="player-bar top-bar">
+            <span class="player-name" id="opponent-name">
+                {% if my_color == "white" %}
+                    {{ game.black_username or "Ожидание..." }}
+                {% else %}
+                    {{ game.white_username }}
+                {% endif %}
+            </span>
+            <span class="timer" id="opponent-timer">--:--</span>
+        </div>
+
+        <div class="board-wrapper">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="player-bar bottom-bar">
+            <span class="player-name" id="my-name">
+                {{ user.username }}
+                <small>({{ "белые" if my_color == "white" else "чёрные" }})</small>
+            </span>
+            <span class="timer" id="my-timer">--:--</span>
+        </div>
+    </div>
+
+    <!-- Right: Info panel -->
+    <div class="info-section">
+        <!-- Status -->
+        <div class="panel" id="status-panel">
+            {% if game.status == "waiting" and not is_ai_game %}
+            <div class="waiting-state">
+                <h3>Ожидание соперника</h3>
+                <p>Отправьте эту ссылку другу:</p>
+                <div class="invite-link-box">
+                    <input type="text" id="invite-link" readonly
+                           value="{{ request.url }}">
+                    <button class="btn btn-sm" onclick="copyLink()">Копировать</button>
+                </div>
+            </div>
+            {% elif is_ai_game %}
+            <div class="game-status" id="game-status">Игра с компьютером — ваш ход</div>
+            {% else %}
+            <div class="game-status" id="game-status">Игра идёт</div>
+            {% endif %}
+        </div>
+
+        <!-- Moves -->
+        <div class="panel moves-panel">
+            <h3>Ходы</h3>
+            <div class="moves-list" id="moves-list"></div>
+        </div>
+
+        <!-- Chat (hidden for AI games) -->
+        {% if not is_ai_game %}
+        <div class="panel chat-panel">
+            <h3>Чат</h3>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input">
+                <input type="text" id="chat-input" placeholder="Сообщение..."
+                       maxlength="500" autocomplete="off">
+                <button class="btn btn-sm" onclick="sendChat()">→</button>
+            </div>
+        </div>
+        {% else %}
+        <div class="panel chat-panel" style="display:none;">
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input"><input type="text" id="chat-input"></div>
+        </div>
+        {% endif %}
+
+        <!-- Actions -->
+        <div class="panel">
+            <button class="btn btn-danger btn-full" id="resign-btn" onclick="resign()">
+                Сдаться
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="game-over-modal" style="display:none;">
+    <div class="modal">
+        <h2 id="modal-title">Игра окончена</h2>
+        <p id="modal-message"></p>
+        <a href="/" class="btn btn-primary">Новая игра</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const MY_COLOR = "{{ my_color }}";
+    const INVITE_CODE = "{{ invite_code }}";
+    const MY_USERNAME = "{{ user.username }}";
+    const INITIAL_STATUS = "{{ game.status }}";
+    const TIME_CONTROL = {{ time_control }};
+    const IS_AI_GAME = {{ "true" if is_ai_game else "false" }};
+</script>
+<script src="/static/js/game.js"></script>
+{% endblock %}

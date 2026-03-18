@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+websockets
+python-chess
+sqlalchemy
+aiosqlite
+jinja2
+python-multipart
+bcrypt
+pydantic
